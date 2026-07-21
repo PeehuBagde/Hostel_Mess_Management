@@ -1,52 +1,63 @@
-import { useState, useEffect } from "react";
-import Register from "./pages/Register";
-import Login from "./pages/Login";
-import Dashboard from "./pages/Dashboard";
+import { useEffect, useState } from "react";
 import { jwtDecode } from "jwt-decode";
-import AdminPanel from "./pages/AdminPanel";
 import Landing from "./pages/Landing";
+import StudentDashboard from "./pages/StudentDashboard";
+import AdminDashboard from "./pages/AdminDashboard";
+import Navbar from "./components/Navbar";
+
+// Session storage means each new browser session starts at the login
+// screen; the same tab stays signed in across reloads until logout
+// or the token expires.
+const TOKEN_KEY = "messmate_token";
+
+function readSession() {
+  const token = sessionStorage.getItem(TOKEN_KEY);
+  if (!token) return null;
+
+  try {
+    const decoded = jwtDecode(token);
+    if (decoded.exp && decoded.exp * 1000 < Date.now()) {
+      sessionStorage.removeItem(TOKEN_KEY);
+      return null;
+    }
+    return { token, role: decoded.role, name: decoded.name };
+  } catch {
+    sessionStorage.removeItem(TOKEN_KEY);
+    return null;
+  }
+}
 
 function App() {
-  const [isLoggedIn, setIsLoggedIn] = useState(false);
-  const [role, setRole] = useState(null);
+  const [session, setSession] = useState(null);
+  const [checked, setChecked] = useState(false);
 
   useEffect(() => {
-    const token = localStorage.getItem("token");
-
-    if (token) {
-      const decoded = jwtDecode(token);
-
-      setIsLoggedIn(true);
-      setRole(decoded.role);
-    }
+    setSession(readSession());
+    setChecked(true);
   }, []);
 
-  const handleLogout = () => {
-    localStorage.removeItem("token");
-    setIsLoggedIn(false);
-    setRole(null);
+  const handleLogin = (token) => {
+    sessionStorage.setItem(TOKEN_KEY, token);
+    setSession(readSession());
   };
 
+  const handleLogout = () => {
+    sessionStorage.removeItem(TOKEN_KEY);
+    setSession(null);
+  };
+
+  if (!checked) return null;
+
+  if (!session) {
+    return <Landing onLogin={handleLogin} />;
+  }
+
   return (
-    <div>
-      {!isLoggedIn ? (
-        <Landing />
-      ) : (
-        <>
-          <button onClick={handleLogout}>Logout</button>
-
-          {role === "admin" ? (
-            <>
-              <h2>👨‍🍳 Admin Dashboard</h2>
-              <AdminPanel />
-            </>
-          ) : (
-            <h2>🎓 Student Dashboard</h2>
-          )}
-
-          <Dashboard />
-        </>
-      )}
+    <div className="app-shell">
+      <Navbar role={session.role} name={session.name} onLogout={handleLogout} />
+      <div className="app-main">
+        {session.role === "admin" ? <AdminDashboard /> : <StudentDashboard />}
+      </div>
     </div>
   );
 }

@@ -26,7 +26,7 @@ exports.register = async (req, res) => {
       name,
       email,
       password: hashedPassword,
-      role, // 🔥 IMPORTANT ADD THIS
+      role,
     });
 
     res.json(user);
@@ -48,10 +48,11 @@ exports.login = async (req, res) => {
 
     if (!isMatch) return res.status(400).json({ message: "Invalid credentials" });
 
-   const token = jwt.sign(
-  { id: user._id, role: user.role },
-  "secretkey"
-);
+    const token = jwt.sign(
+      { id: user._id, role: user.role, name: user.name },
+      "secretkey",
+      { expiresIn: "7d" }
+    );
 
     res.json({ token });
   } catch (error) {

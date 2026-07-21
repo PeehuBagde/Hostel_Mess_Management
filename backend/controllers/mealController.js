@@ -15,34 +15,34 @@ const selectMeal = async (req, res) => {
   try {
     const { date, breakfast, lunch, dinner } = req.body;
 
-if (!date) {
-  return res.status(400).json({ message: "Date is required" });
-}
+    if (!date) {
+      return res.status(400).json({ message: "Date is required" });
+    }
 
     const existing = await Meal.findOne({ userId: req.user.id, date });
 
-let meal;
-let message;
+    let meal;
+    let message;
 
-if (existing) {
-  meal = await Meal.findOneAndUpdate(
-    { userId: req.user.id, date },
-    { breakfast, lunch, dinner },
-    { new: true }
-  );
-  message = "Meal updated for this day";
-} else {
-  meal = await Meal.create({
-    userId: req.user.id,
-    date,
-    breakfast,
-    lunch,
-    dinner,
-  });
-  message = "Meal saved successfully";
-}
+    if (existing) {
+      meal = await Meal.findOneAndUpdate(
+        { userId: req.user.id, date },
+        { breakfast, lunch, dinner },
+        { new: true }
+      );
+      message = "Meal updated for this day";
+    } else {
+      meal = await Meal.create({
+        userId: req.user.id,
+        date,
+        breakfast,
+        lunch,
+        dinner,
+      });
+      message = "Meal saved successfully";
+    }
 
-res.json({ meal, message });
+    res.json({ meal, message });
   } catch (error) {
     res.status(500).json({ message: error.message });
   }
@@ -68,7 +68,6 @@ const saveMonthlyPlan = async (req, res) => {
       return res.status(400).json({ message: "breakfast, lunch, dinner are required" });
     }
 
-    // get current month like "2026-05"
     const month = new Date().toISOString().slice(0, 7);
 
     const existing = await MonthlyPlan.findOne({
@@ -88,9 +87,8 @@ const saveMonthlyPlan = async (req, res) => {
         : "Monthly plan saved successfully",
       plan,
     });
-
   } catch (error) {
-    console.error("saveMonthlyPlan error:", error); // ✅ logs real error in Render
+    console.error("saveMonthlyPlan error:", error);
     res.status(500).json({ message: error.message });
   }
 };
@@ -117,16 +115,16 @@ const getMonthlyPlan = async (req, res) => {
       dinner: plan.dinner,
     });
   } catch (error) {
-    console.error("getMonthlyPlan error:", error); // ✅ logs real error in Render
+    console.error("getMonthlyPlan error:", error);
     res.status(500).json({ message: error.message });
   }
 };
 
 // GET ALL MEALS (ADMIN)
-exports.getAllMeals = async (req, res) => {
+const getAllMeals = async (req, res) => {
   try {
     const meals = await Meal.find()
-      .populate("userId", "email") // get user email
+      .populate("userId", "name email")
       .sort({ date: -1 });
 
     res.json(meals);

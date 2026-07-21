@@ -1,213 +1,138 @@
-import React, { useState } from "react";
+import { useState } from "react";
 import axios from "axios";
 
-function Landing() {
+const API = "https://messmate-liat.onrender.com";
+
+function Landing({ onLogin }) {
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [isSignup, setIsSignup] = useState(false);
   const [adminSecret, setAdminSecret] = useState("");
   const [isAdmin, setIsAdmin] = useState(false);
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState("");
 
-  const handleLogin = async () => {
-    try {
-      const res = await axios.post(
-        "https://messmate-liat.onrender.com/api/auth/login",
-        { email, password }
-      );
-      localStorage.setItem("token", res.data.token);
-      window.location.reload();
-    } catch (err) {
-      alert("Invalid credentials");
-    }
-  };
+  const handleSubmit = async (e) => {
+    e.preventDefault();
+    setError("");
+    setLoading(true);
 
-  const handleSignup = async () => {
     try {
-      await axios.post(
-        "https://messmate-liat.onrender.com/api/auth/register",
-        {
+      if (isSignup) {
+        await axios.post(`${API}/api/auth/register`, {
           name,
           email,
           password,
           adminSecret: isAdmin ? adminSecret : undefined,
-        }
-      );
-      alert("Signup successful! Please login.");
-      setIsSignup(false);
+        });
+        setIsSignup(false);
+        setError("");
+        setPassword("");
+        alert("Account created — you can log in now.");
+      } else {
+        const res = await axios.post(`${API}/api/auth/login`, { email, password });
+        onLogin(res.data.token);
+      }
     } catch (err) {
-      alert(err.response?.data?.message || "Signup failed");
+      setError(err.response?.data?.message || "Something went wrong. Try again.");
+    } finally {
+      setLoading(false);
     }
   };
 
   return (
-    <div
-      style={{
-        height: "100vh",
-        display: "flex",
-        justifyContent: "center",
-        alignItems: "center",
-        background: "linear-gradient(135deg, #0f172a, #1e293b)",
-        fontFamily: "sans-serif",
-      }}
-    >
-      <div
-        style={{
-          width: "90%",
-          maxWidth: "380px",
-          padding: "30px",
-          borderRadius: "16px",
-          background: "rgba(255,255,255,0.05)",
-          backdropFilter: "blur(10px)",
-          border: "1px solid rgba(255,255,255,0.1)",
-          boxShadow: "0 8px 32px rgba(0,0,0,0.3)",
-          textAlign: "center",
-          color: "white",
-        }}
-      >
-        {/* LOGO */}
-        <h1 style={{ fontSize: "35px", marginBottom: "10px" }}>
-          MessMate
-        </h1>
+    <div className="auth-shell">
+      <div className="auth-card">
+        <div className="auth-brand">
+          <div className="auth-mark">M</div>
+          <div>
+            <h1 className="auth-title">MessMate</h1>
+          </div>
+        </div>
+        <p className="auth-tagline">Your hostel mess, sorted — menu, meals & bill in one place.</p>
 
-        <p style={{ fontSize: "14px", color: "#94a3b8", marginBottom: "25px" }}>
-          Smart Hostel Mess Management
-        </p>
-
-        <p style={{ marginBottom: "15px", color: "#cbd5f5" }}>
-          {isSignup ? "Create your account" : "Login to your account"}
-        </p>
-
-        {/* TOGGLE */}
-        <div style={{ display: "flex", marginBottom: "15px" }}>
+        <div className="auth-toggle">
           <button
+            type="button"
+            className={!isAdmin ? "active" : ""}
             onClick={() => setIsAdmin(false)}
-            style={{
-              flex: 1,
-              padding: "10px",
-              background: !isAdmin ? "#2563eb" : "#e5e7eb",
-              color: !isAdmin ? "white" : "black",
-              border: "none",
-              cursor: "pointer",
-              borderRadius: "8px 0 0 8px",
-            }}
           >
             Student
           </button>
-
           <button
+            type="button"
+            className={isAdmin ? "active" : ""}
             onClick={() => setIsAdmin(true)}
-            style={{
-              flex: 1,
-              padding: "10px",
-              background: isAdmin ? "#2563eb" : "#e5e7eb",
-              color: isAdmin ? "white" : "black",
-              border: "none",
-              cursor: "pointer",
-              borderRadius: "0 8px 8px 0",
-            }}
           >
-            Admin
+            Mess Admin
           </button>
         </div>
 
-        {/* NAME INPUT */}
-        {isSignup && (
-          <input
-            type="text"
-            placeholder="Enter name"
-            value={name}
-            onChange={(e) => setName(e.target.value)}
-            style={{
-              width: "100%",
-              padding: "12px",
-              borderRadius: "10px",
-              marginBottom: "10px",
-              border: "1px solid rgba(255,255,255,0.2)",
-              background: "rgba(255,255,255,0.08)",
-              color: "white",
-            }}
-          />
-        )}
+        <form onSubmit={handleSubmit}>
+          {isSignup && (
+            <div className="field">
+              <label>Full name</label>
+              <input
+                type="text"
+                placeholder="Your name"
+                value={name}
+                onChange={(e) => setName(e.target.value)}
+                required
+              />
+            </div>
+          )}
 
-        {/* EMAIL */}
-        <input
-          type="email"
-          placeholder="Enter email"
-          value={email}
-          onChange={(e) => setEmail(e.target.value)}
-          style={{
-            width: "100%",
-            padding: "12px",
-            borderRadius: "10px",
-            marginBottom: "10px",
-            border: "1px solid rgba(255,255,255,0.2)",
-            background: "rgba(255,255,255,0.08)",
-            color: "white",
-          }}
-        />
+          <div className="field">
+            <label>Email</label>
+            <input
+              type="email"
+              placeholder="you@hostel.edu"
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+              required
+            />
+          </div>
 
-        {/* PASSWORD */}
-        <input
-          type="password"
-          placeholder="Enter password"
-          value={password}
-          onChange={(e) => setPassword(e.target.value)}
-          style={{
-            width: "100%",
-            padding: "12px",
-            borderRadius: "10px",
-            marginBottom: "10px",
-            border: "1px solid rgba(255,255,255,0.2)",
-            background: "rgba(255,255,255,0.08)",
-            color: "white",
-          }}
-        />
+          <div className="field">
+            <label>Password</label>
+            <input
+              type="password"
+              placeholder="••••••••"
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
+              required
+            />
+          </div>
 
-        {/* ADMIN SECRET */}
-        {isAdmin && isSignup && (
-          <input
-            type="text"
-            placeholder="Enter Admin Secret"
-            value={adminSecret}
-            onChange={(e) => setAdminSecret(e.target.value)}
-            style={{
-              width: "100%",
-              padding: "12px",
-              borderRadius: "10px",
-              marginBottom: "10px",
-              border: "1px solid rgba(255,255,255,0.2)",
-              background: "rgba(255,255,255,0.08)",
-              color: "white",
-            }}
-          />
-        )}
+          {isAdmin && isSignup && (
+            <div className="field">
+              <label>Admin secret</label>
+              <input
+                type="text"
+                placeholder="Given by your mess office"
+                value={adminSecret}
+                onChange={(e) => setAdminSecret(e.target.value)}
+                required
+              />
+            </div>
+          )}
 
-        {/* BUTTON */}
-        <button
-          onClick={isSignup ? handleSignup : handleLogin}
-          style={{
-            width: "100%",
-            padding: "12px",
-            borderRadius: "10px",
-            border: "none",
-            background: "linear-gradient(to right, #3b82f6, #2563eb)",
-            color: "white",
-            fontSize: "15px",
-            cursor: "pointer",
-          }}
-        >
-          Continue
-        </button>
+          {error && (
+            <p style={{ color: "var(--chili)", fontSize: 13.5, marginBottom: 14 }}>
+              {error}
+            </p>
+          )}
 
-        {/* SWITCH */}
-        <p style={{ marginTop: "15px", fontSize: "13px", color: "#94a3b8" }}>
-          {isSignup ? "Already have an account?" : "Don't have an account?"}
-          <span
-            style={{ color: "#3b82f6", cursor: "pointer", marginLeft: "5px" }}
-            onClick={() => setIsSignup(!isSignup)}
-          >
-            {isSignup ? "Login" : "Sign up"}
+          <button type="submit" className="btn btn-primary btn-block" disabled={loading}>
+            {loading ? "Please wait…" : isSignup ? "Create account" : "Log in"}
+          </button>
+        </form>
+
+        <p className="auth-switch">
+          {isSignup ? "Already have an account?" : "New to MessMate?"}{" "}
+          <span onClick={() => { setIsSignup(!isSignup); setError(""); }}>
+            {isSignup ? "Log in" : "Sign up"}
           </span>
         </p>
       </div>
