@@ -6,8 +6,6 @@ const connectDB = require("./config/db");
 // Load env variables
 dotenv.config();
 
-console.log("ENV URI:", process.env.MONGO_URI);
-
 // Connect DB
 connectDB();
 
